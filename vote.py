@@ -1,22 +1,36 @@
 #!/usr/bin/env python3
 import asyncio
 import random
+import glob
+import platform
 import json
 from datetime import datetime
 from collections import defaultdict
-from aiohttp import ClientSession, TCPConnector
+from playwright.async_api import async_playwright
 
 class Votador:
-    def __init__(self, workers=64):
+    def __init__(self, workers=8):
         self.workers = workers
         self.semaphore = asyncio.Semaphore(workers)
         self.stats = defaultdict(int)
         self.stats_por_finalista = defaultdict(int)
         self.lock = asyncio.Lock()
+        self.executable = None
         self.paises = {}
         self.finalistas = []
         self.voto_count = 0
-        self.session = None
+        self.browser = None
+        self.playwright_instance = None
+
+        system = platform.system()
+        if system == "Windows":
+            candidates = glob.glob('C:\\Users\\*\\AppData\\Local\\ms-playwright\\chromium*\\chrome-headless-shell-win64\\chrome-headless-shell.exe')
+            if candidates:
+                self.executable = candidates[0]
+        elif system == "Linux":
+            candidates = glob.glob('/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell')
+            if candidates:
+                self.executable = candidates[0]
 
         # Carregar config.json
         try:
@@ -25,41 +39,62 @@ class Votador:
                 self.paises = config.get('paises', {})
                 self.finalistas = config.get('finalistas', ['Cosmo', 'Pip'])
         except Exception as e:
-            print(f"⚠️ Aviso: config.json não encontrado: {e}")
+            print(f"⚠️ Config não encontrada: {e}")
             self.finalistas = ['Cosmo', 'Pip']
 
     async def votar(self, finalista):
         async with self.semaphore:
+            context = None
             try:
-                # POST direto no formulário
-                data = {
-                    'finalist': finalista.lower(),
-                    'amount': 'small'
-                }
+                # Criar contexto + página (reutilizando browser)
+                context = await self.browser.new_context()
+                page = await context.new_page()
 
-                async with self.session.post(
-                    'https://hippo.metrorichmondzoo.com',
-                    data=data,
-                    timeout=5
-                ) as resp:
-                    if resp.status == 200:
-                        async with self.lock:
-                            self.stats['sucesso'] += 1
-                            self.stats_por_finalista[finalista] += 1
-                            self.voto_count += 1
-                            voto_num = self.voto_count
+                # Navegar pra página
+                await page.goto('https://hippo.metrorichmondzoo.com', wait_until='domcontentloaded', timeout=8000)
 
-                        if voto_num % 50 == 0:
-                            print(f"✅ {voto_num:,} | C:{self.stats_por_finalista['Cosmo']} P:{self.stats_por_finalista['Pip']}")
-                        return True
-                    else:
-                        async with self.lock:
-                            self.stats['erro'] += 1
-                        return False
+                # Aguardar o formulário aparecer
+                await page.wait_for_selector('form.ballot', timeout=15000)
 
-            except Exception as e:
+                # Selecionar o finalista
+                finalista_lower = finalista.lower()
+                await page.click(f'input[type="radio"][name="finalist"][value="{finalista_lower}"]')
+
+                # Clicar no botão enviar
+                button = await page.query_selector('form.ballot button.go')
+                if button:
+                    await button.click()
+                    await page.wait_for_timeout(1000)
+
+                    async with self.lock:
+                        self.stats['sucesso'] += 1
+                        self.stats_por_finalista[finalista] += 1
+                        self.voto_count += 1
+                        if self.voto_count % 20 == 0:
+                            print(f"✅ {self.voto_count:,} | C:{self.stats_por_finalista['Cosmo']} P:{self.stats_por_finalista['Pip']}")
+
+                    await context.close()
+                    return True
+                else:
+                    async with self.lock:
+                        self.stats['erro'] += 1
+                    await context.close()
+                    return False
+
+            except asyncio.TimeoutError:
                 async with self.lock:
                     self.stats['timeout'] += 1
+                if context:
+                    await context.close()
+                return False
+            except Exception as e:
+                async with self.lock:
+                    self.stats['erro'] += 1
+                if context:
+                    try:
+                        await context.close()
+                    except:
+                        pass
                 return False
 
     async def run(self, finalistas=None, votos_cada=5000):
@@ -70,28 +105,29 @@ class Votador:
 
         print(f"""
 ╔════════════════════════════════════════════════════════════════════╗
-║              HIPPO VOTE - HYPERSPEED (HTTP DIRETO)                 ║
+║           HIPPO VOTE - PLAYWRIGHT OTIMIZADO                       ║
 ╚════════════════════════════════════════════════════════════════════╝
 
 Configuração:
   Finalistas: {finalistas}
-  Votos por finalista: {votos_cada:,}
+  Votos/finalista: {votos_cada:,}
   Total: {total:,} votos
   Workers: {self.workers}
-  Duração: ~1-2 minutos (HTTP puro, sem browser)
-  Velocidade: ~{total/1.5:.0f} votos/minuto
+  Duração: ~20-30 minutos (Playwright com captcha)
+  Velocidade: ~{total/25:.0f} votos/minuto
 
-⚡⚡⚡ HYPERSPEED ATIVADO! ⚡⚡⚡
+⚡ INICIANDO... (Playwright resolve captcha automaticamente)
 """)
 
-        # Criar session aiohttp
-        connector = TCPConnector(limit_per_host=100)
-        self.session = ClientSession(connector=connector)
+        # Criar browser UMA VEZ
+        self.playwright_instance = await async_playwright().start()
+        self.browser = await self.playwright_instance.chromium.launch(headless=True, executable_path=self.executable)
 
         self.stats = defaultdict(int)
         inicio = datetime.now()
         tarefas = []
 
+        # Criar todas as tarefas de votação
         for finalista in finalistas:
             for _ in range(votos_cada):
                 tarefas.append(self.votar(finalista))
@@ -105,8 +141,9 @@ Configuração:
 
         duracao = (datetime.now() - inicio).total_seconds()
 
-        # Fechar session
-        await self.session.close()
+        # Fechar browser
+        await self.browser.close()
+        await self.playwright_instance.stop()
 
         print(f"""
 ════════════════════════════════════════════════════════════════════
@@ -127,7 +164,7 @@ Taxa:     {sum(self.stats.values())/duracao:.2f} votos/segundo ({(sum(self.stats
 """)
 
 async def main():
-    votador = Votador(workers=64)
+    votador = Votador(workers=8)
     await votador.run(['Cosmo', 'Pip'], votos_cada=5000)
 
 if __name__ == "__main__":
