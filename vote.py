@@ -70,14 +70,16 @@ class Votador:
                                 self.voto_count += 1
                                 voto_num = self.voto_count
 
-                            # Print a cada 100 votos apenas
-                            if voto_num % 100 == 0:
-                                print(f"✅ {voto_num:,} | C:{self.stats_por_finalista['Cosmo']} P:{self.stats_por_finalista['Pip']}")
+                            # Print a cada 10 votos para diagnóstico
+                            if voto_num % 10 == 0:
+                                print(f"✅ {voto_num:,} votos | Cosmo: {self.stats_por_finalista['Cosmo']} | Pip: {self.stats_por_finalista['Pip']}")
                             return True
 
                     async with self.lock:
                         self.stats['erro'] += 1
                         self.voto_count += 1
+                        if self.voto_count % 20 == 0:
+                            print(f"⚠️ Erro encontrado (voto #{self.voto_count})")
 
                     return False
 
@@ -85,6 +87,7 @@ class Votador:
                 async with self.lock:
                     self.stats['timeout'] += 1
                     self.voto_count += 1
+                    print(f"❌ ERRO (voto #{self.voto_count}): {str(e)[:100]}")
                 return False
             finally:
                 try:
@@ -148,6 +151,8 @@ Configuração:
 
 ⚡ RODANDO EM MODO TURBO...
 """)
+        print("⏳ Iniciando votação... (logs a cada 10 votos)")
+        print("─" * 70)
 
         self.stats = defaultdict(int)
         inicio = datetime.now()
