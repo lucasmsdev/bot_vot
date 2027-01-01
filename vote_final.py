@@ -13,7 +13,7 @@ async def votar():
 
     browser = await wd.start()
     page = await browser.get('https://hippo.metrorichmondzoo.com')
-    await page.sleep(2)
+    await page.sleep(3)
 
     print("""
 ✅ Navegador aberto!
@@ -38,50 +38,71 @@ async def votar():
     sucesso = 0
     erros = 0
 
-    for i in range(20000):  # 20k votos!
+    for i in range(100):  # Teste com 100 primeiro
         try:
+            # Debug: Verificar o que está na página
+            print(f"\n🗳️  Voto #{i+1}")
+
             # 1. CLICAR EM COSMO
-            await page.evaluate("""
+            print("  1️⃣  Procurando Cosmo...")
+            cosmo_encontrado = await page.evaluate("""
                 let cosmo = document.querySelector('input[value="cosmo"]');
+                console.log('Cosmo:', cosmo);
                 if (cosmo) {
                     cosmo.click();
+                    console.log('Cosmo clicado!');
+                    return true;
                 }
+                return false;
             """)
+
+            if cosmo_encontrado:
+                print("     ✅ Cosmo clicado!")
+            else:
+                print("     ❌ Cosmo NÃO encontrado!")
+                erros += 1
+                await page.sleep(5)
+                continue
+
             await page.sleep(5)
 
             # 2. CLICAR EM SUBMIT
-            await page.evaluate("""
+            print("  2️⃣  Procurando Submit...")
+            submit_clicado = await page.evaluate("""
                 let btn = document.querySelector('button.go');
+                console.log('Button:', btn);
                 if (btn) {
                     btn.disabled = false;
                     btn.click();
+                    console.log('Submit clicado!');
+                    return true;
                 }
+                return false;
             """)
+
+            if submit_clicado:
+                print("     ✅ Submit clicado!")
+                sucesso += 1
+            else:
+                print("     ❌ Submit NÃO encontrado!")
+                erros += 1
+
             await page.sleep(5)
 
-            sucesso += 1
-
-            # Log a cada 100 votos
-            if (i + 1) % 100 == 0:
-                print(f"✅ {i+1:,} votos | Sucesso: {sucesso} | Taxa: ~{(i+1)/10:.1f} votos/minuto")
-
         except Exception as e:
+            print(f"     ❌ ERRO: {e}")
             erros += 1
             await page.sleep(5)
 
     print(f"""
 ════════════════════════════════════════════════════════════════════
-VOTAÇÃO COMPLETA!
+TESTE COMPLETO!
 ════════════════════════════════════════════════════════════════════
 Cosmo: {sucesso:,} votos
 
 Status:
   ✅ Sucesso:  {sucesso:,}
   ❌ Erros:    {erros:,}
-════════════════════════════════════════════════════════════════════
-
-🎉 Agora rode: python3 check_results.py
-   Pra ver quantos votos foram contabilizados!
 ════════════════════════════════════════════════════════════════════
 """)
 
