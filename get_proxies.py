@@ -19,12 +19,14 @@ try:
     table = soup.find('table', {'class': 'table-striped'})
 
     if table:
-        rows = table.find_all('tr')[1:11]  # Primeiros 10 proxies
+        rows = table.find_all('tr')[1:21]  # Primeiros 20 proxies
         for row in rows:
             cols = row.find_all('td')
             if cols:
                 ip = cols[0].text.strip()
                 port = cols[1].text.strip()
+                # Remove :HTTPS ou :HTTP do final se existir
+                port = port.split(':')[0] if ':' in port else port
                 proxy = f"http://{ip}:{port}"
                 proxies.append(proxy)
                 print(f"✅ {proxy}")
