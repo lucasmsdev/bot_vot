@@ -1,7 +1,7 @@
 {
   "url": "https://hippo.metrorichmondzoo.com",
   "finalistas": ["Cosmo", "Pip"],
-  "votos_por_finalista": 10000,
+  "votos_por_finalista": 5000,
   "workers": 8,
   "headless": true,
   "max_tentativas": 3,
