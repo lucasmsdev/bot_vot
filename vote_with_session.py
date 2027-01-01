@@ -29,15 +29,15 @@ Configuração:
         try:
             page = await browser.get('https://hippo.metrorichmondzoo.com')
 
-            # Aguardar página carregar (LENTO)
-            await page.sleep(3)
+            # Aguardar página carregar (MUITO LENTO)
+            await page.sleep(8)
 
             # Encontrar e clicar em Cosmo
             try:
                 cosmo_input = await page.find('input[value="cosmo"]', singles=True)
                 if cosmo_input:
                     await cosmo_input.click()
-                    await page.sleep(2)
+                    await page.sleep(5)
             except:
                 pass
 
@@ -46,7 +46,7 @@ Configuração:
                 button = await page.find('form.ballot button.go', singles=True)
                 if button:
                     await button.click()
-                    await page.sleep(3)
+                    await page.sleep(8)
                     sucesso += 1
                 else:
                     erros += 1
