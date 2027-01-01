@@ -22,7 +22,7 @@ async def votar_visivel():
             await page.sleep(4)
 
             print("3️⃣  Procurando botão Cosmo...")
-            cosmo_input = await page.find('input[value="cosmo"]', singles=True)
+            cosmo_input = await page.find('input[value="cosmo"]')
 
             if cosmo_input:
                 print("4️⃣  CLICANDO em Cosmo...")
@@ -30,7 +30,7 @@ async def votar_visivel():
                 await page.sleep(3)
 
                 print("5️⃣  Procurando botão Submit...")
-                button = await page.find('form.ballot button.go', singles=True)
+                button = await page.find('form.ballot button.go')
 
                 if button:
                     print("6️⃣  CLICANDO Submit...")
