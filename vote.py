@@ -13,10 +13,12 @@ class Votador:
         self.workers = workers
         self.semaphore = asyncio.Semaphore(workers)
         self.stats = defaultdict(int)
+        self.stats_por_finalista = defaultdict(int)
         self.lock = asyncio.Lock()
         self.executable = None
         self.paises = {}
         self.finalistas = []
+        self.voto_count = 0
 
         system = platform.system()
         if system == "Windows":
@@ -66,15 +68,28 @@ class Votador:
 
                             async with self.lock:
                                 self.stats['sucesso'] += 1
+                                self.stats_por_finalista[finalista] += 1
+                                self.voto_count += 1
+                                voto_num = self.voto_count
+
+                            print(f"✅ Voto #{voto_num:,}: {finalista.upper()} votado com sucesso!")
                             return True
 
                     async with self.lock:
                         self.stats['erro'] += 1
+                        self.voto_count += 1
+                        voto_num = self.voto_count
+
+                    print(f"❌ Voto #{voto_num:,}: {finalista} FALHOU (radio/button não encontrado)")
                     return False
 
             except Exception as e:
                 async with self.lock:
                     self.stats['timeout'] += 1
+                    self.voto_count += 1
+                    voto_num = self.voto_count
+
+                print(f"⏱️  Voto #{voto_num:,}: {finalista} TIMEOUT - {str(e)[:50]}")
                 return False
             finally:
                 try:
@@ -165,9 +180,14 @@ Rodando votos...
 ════════════════════════════════════════════════════════════════════
 RESULTADO FINAL
 ════════════════════════════════════════════════════════════════════
-Sucesso:  {self.stats['sucesso']:,}
-Timeout:  {self.stats['timeout']}
-Erros:    {self.stats['erro']}
+Votos por Finalista:
+  • Cosmo: {self.stats_por_finalista['Cosmo']:,}
+  • Pip:   {self.stats_por_finalista['Pip']:,}
+
+Status:
+  ✅ Sucesso:  {self.stats['sucesso']:,}
+  ⏱️  Timeout:  {self.stats['timeout']}
+  ❌ Erros:    {self.stats['erro']}
 ────────────────────────────────────────────────────────────────────
 Total:    {sum(self.stats.values()):,} em {duracao/60:.1f} minutos ({duracao/3600:.1f} horas)
 Taxa:     {sum(self.stats.values())/duracao:.2f} votos/segundo ({(sum(self.stats.values())/duracao)*60:.0f} votos/minuto)
