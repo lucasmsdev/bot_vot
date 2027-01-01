@@ -23,41 +23,45 @@ Configuração:
 
     sucesso = 0
     erros = 0
+    inicio = datetime.now()
 
     for i in range(20000):
         try:
             page = await browser.get('https://hippo.metrorichmondzoo.com')
-            await page.sleep(random.uniform(0.2, 0.5))
 
-            # Clicar em Cosmo
+            # Aguardar página carregar
+            await page.sleep(0.8)
+
+            # Encontrar e clicar em Cosmo
             try:
-                # Encontrar e clicar no radio button
-                await page.select('input[value="cosmo"]')
+                cosmo_input = await page.find('input[value="cosmo"]', singles=True)
+                if cosmo_input:
+                    await cosmo_input.click()
+                    await page.sleep(0.5)
             except:
                 pass
 
-            await page.sleep(0.3)
-
-            # Clicar enviar
+            # Encontrar e clicar no botão enviar
             try:
-                button = await page.select('form.ballot button.go')
+                button = await page.find('form.ballot button.go', singles=True)
                 if button:
                     await button.click()
+                    await page.sleep(0.8)
                     sucesso += 1
                 else:
                     erros += 1
             except:
                 erros += 1
 
-            await page.sleep(0.5)
-
             if (i + 1) % 100 == 0:
-                print(f"✅ {i+1:,} votos | Sucesso: {sucesso}")
+                duracao_atual = (datetime.now() - inicio).total_seconds()
+                velocidade = (i + 1) / duracao_atual if duracao_atual > 0 else 0
+                print(f"✅ {i+1:,} votos | Sucesso: {sucesso} | Taxa: {velocidade:.2f} votos/s")
 
         except Exception as e:
             erros += 1
 
-    duracao = (datetime.now() - datetime.now()).total_seconds()
+    duracao = (datetime.now() - inicio).total_seconds()
 
     print(f"""
 ════════════════════════════════════════════════════════════════════
@@ -68,6 +72,9 @@ Cosmo: {sucesso:,} votos
 Status:
   ✅ Sucesso:  {sucesso:,}
   ❌ Erros:    {erros:,}
+────────────────────────────────────────────────────────────────────
+Total:    {sucesso + erros:,} em {duracao/60:.1f} minutos
+Taxa:     {(sucesso + erros)/duracao:.2f} votos/segundo
 ════════════════════════════════════════════════════════════════════
 """)
 
