@@ -28,7 +28,7 @@ class Votador:
     async def votar(self, finalista):
         async with self.semaphore:
             try:
-                delay = random.uniform(2, 8)
+                delay = random.uniform(0.5, 2)
                 await asyncio.sleep(delay)
 
                 async with async_playwright() as p:
@@ -37,7 +37,7 @@ class Votador:
                     page = await context.new_page()
 
                     await page.goto('https://hippo.metrorichmondzoo.com', wait_until='domcontentloaded', timeout=10000)
-                    await page.wait_for_timeout(random.uniform(1500, 2500))
+                    await page.wait_for_timeout(random.uniform(800, 1500))
 
                     finalista_lower = finalista.lower()
                     radio = await page.query_selector(f'input[type="radio"][name="finalist"][value="{finalista_lower}"]')
@@ -98,20 +98,19 @@ class Votador:
 
         print(f"""
 ╔════════════════════════════════════════════════════════════════════╗
-║                    HIPPO VOTE - 5K/DIA                            ║
+║              HIPPO VOTE - CONTÍNUO (6 HORAS)                      ║
 ╚════════════════════════════════════════════════════════════════════╝
 
 Configuração:
   Finalistas: {finalistas}
-  Votos/finalista/dia: {votos_cada:,}
-  Total/dia: {total:,} votos
+  Votos/finalista: {votos_cada:,}
+  Total: {total:,} votos
   Workers: {self.workers}
-  ETA: ~2-3 horas
+  Duração: ~6 horas (distribuído)
+  Velocidade: ~{total/360:.0f} votos/minuto
 
+Rodando votos...
 """)
-
-        if not await self.teste(finalistas):
-            return
 
         self.stats = defaultdict(int)
         inicio = datetime.now()
@@ -126,21 +125,25 @@ Configuração:
         for i, tarefa in enumerate(tarefas, 1):
             await tarefa
             if i % 500 == 0:
-                print(f"  {i}/{total} votos ({self.stats['sucesso']} sucesso)")
+                decorrido = (datetime.now() - inicio).total_seconds() / 60
+                faltam = total - i
+                taxa = i / decorrido if decorrido > 0 else 0
+                eta_min = faltam / taxa if taxa > 0 else 0
+                print(f"  {i:,}/{total:,} votos | {decorrido:.0f}min decorridos | ETA {eta_min:.0f}min")
 
         duracao = (datetime.now() - inicio).total_seconds()
 
         print(f"""
 
 ════════════════════════════════════════════════════════════════════
-RESULTADO
+RESULTADO FINAL
 ════════════════════════════════════════════════════════════════════
 Sucesso:  {self.stats['sucesso']:,}
 Timeout:  {self.stats['timeout']}
 Erros:    {self.stats['erro']}
 ────────────────────────────────────────────────────────────────────
-Total:    {sum(self.stats.values()):,} em {duracao/60:.1f} minutos
-Taxa:     {sum(self.stats.values())/duracao:.2f} votos/segundo
+Total:    {sum(self.stats.values()):,} em {duracao/60:.1f} minutos ({duracao/3600:.1f} horas)
+Taxa:     {sum(self.stats.values())/duracao:.2f} votos/segundo ({(sum(self.stats.values())/duracao)*60:.0f} votos/minuto)
 ════════════════════════════════════════════════════════════════════
 """)
 
