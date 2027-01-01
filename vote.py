@@ -9,7 +9,7 @@ from collections import defaultdict
 from playwright.async_api import async_playwright
 
 class Votador:
-    def __init__(self, workers=4):
+    def __init__(self, workers=24):
         self.workers = workers
         self.semaphore = asyncio.Semaphore(workers)
         self.stats = defaultdict(int)
@@ -19,6 +19,8 @@ class Votador:
         self.paises = {}
         self.finalistas = []
         self.voto_count = 0
+        self.browser = None
+        self.playwright_instance = None
 
         system = platform.system()
         if system == "Windows":
@@ -29,7 +31,7 @@ class Votador:
             candidates = glob.glob('/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell')
             if candidates:
                 self.executable = candidates[0]
-
+        
         # Carregar config.json
         try:
             with open('config.json', 'r') as f:
@@ -43,116 +45,80 @@ class Votador:
     async def votar(self, finalista):
         async with self.semaphore:
             try:
-                # Sem delay - máxima velocidade
-                async with async_playwright() as p:
-                    browser = await p.chromium.launch(headless=True, executable_path=self.executable)
-                    context = await browser.new_context()
-                    page = await context.new_page()
+                # Reutilizar browser compartilhado - criar apenas contexto + página
+                context = await self.browser.new_context()
+                page = await context.new_page()
 
-                    await page.goto('https://hippo.metrorichmondzoo.com', wait_until='domcontentloaded', timeout=5000)
-                    await page.wait_for_timeout(100)
+                await page.goto('https://hippo.metrorichmondzoo.com', wait_until='domcontentloaded', timeout=5000)
+                await page.wait_for_timeout(50)
 
-                    finalista_lower = finalista.lower()
-                    radio = await page.query_selector(f'input[type="radio"][name="finalist"][value="{finalista_lower}"]')
+                finalista_lower = finalista.lower()
+                radio = await page.query_selector(f'input[type="radio"][name="finalist"][value="{finalista_lower}"]')
 
-                    if radio:
-                        await radio.check()
+                if radio:
+                    await radio.check()
+                    await page.wait_for_timeout(300)
+
+                    button = await page.query_selector('form.ballot button.go')
+                    if button:
+                        await button.click()
                         await page.wait_for_timeout(500)
 
-                        button = await page.query_selector('form.ballot button.go')
-                        if button:
-                            await button.click()
-                            await page.wait_for_timeout(800)
+                        async with self.lock:
+                            self.stats['sucesso'] += 1
+                            self.stats_por_finalista[finalista] += 1
+                            self.voto_count += 1
+                            voto_num = self.voto_count
 
-                            async with self.lock:
-                                self.stats['sucesso'] += 1
-                                self.stats_por_finalista[finalista] += 1
-                                self.voto_count += 1
-                                voto_num = self.voto_count
+                        if voto_num % 10 == 0:
+                            print(f"✅ {voto_num:,} | C:{self.stats_por_finalista['Cosmo']} P:{self.stats_por_finalista['Pip']}")
+                        await context.close()
+                        return True
 
-                            # Print a cada 10 votos para diagnóstico
-                            if voto_num % 10 == 0:
-                                print(f"✅ {voto_num:,} votos | Cosmo: {self.stats_por_finalista['Cosmo']} | Pip: {self.stats_por_finalista['Pip']}")
-                            return True
+                async with self.lock:
+                    self.stats['erro'] += 1
+                    self.voto_count += 1
 
-                    async with self.lock:
-                        self.stats['erro'] += 1
-                        self.voto_count += 1
-                        if self.voto_count % 20 == 0:
-                            print(f"⚠️ Erro encontrado (voto #{self.voto_count})")
-
-                    return False
+                await context.close()
+                return False
 
             except Exception as e:
+                try:
+                    await context.close()
+                except:
+                    pass
                 async with self.lock:
                     self.stats['timeout'] += 1
                     self.voto_count += 1
-                    print(f"❌ ERRO (voto #{self.voto_count}): {str(e)[:100]}")
+                    if self.voto_count % 50 == 0:
+                        print(f"❌ Erros: {self.stats['timeout']}")
                 return False
-            finally:
-                try:
-                    await context.close()
-                    await browser.close()
-                except:
-                    pass
-
-    async def teste(self, finalistas):
-        print("🧪 TESTE: 5 votos para verificar funcionamento...\n")
-
-        for finalista in finalistas:
-            for i in range(5):
-                sucesso = await self.votar(finalista)
-                if sucesso:
-                    print(f"  ✓ {finalista} voto {i+1}")
-                else:
-                    print(f"  ✗ {finalista} voto {i+1} FALHOU")
-                await asyncio.sleep(random.uniform(2, 4))
-
-        total = self.stats['sucesso']
-        print(f"\n{'='*70}")
-        if total >= 8:
-            print(f"✅ TESTE PASSOU: {total}/10 votos funcionaram")
-            print("Continuando com os 5k votos...\n")
-            return True
-        else:
-            print(f"❌ TESTE FALHOU: {total}/10 votos funcionaram")
-            print("Abortando. Verifique o site.\n")
-            return False
-
-    def selecionar_local(self):
-        """Seleciona um país/estado baseado nos pesos de config.json"""
-        if not self.paises:
-            return None
-
-        # Usa random.choices com pesos para seleção proporcional
-        locais = list(self.paises.keys())
-        pesos = list(self.paises.values())
-        return random.choices(locais, weights=pesos, k=1)[0]
 
     async def run(self, finalistas=None, votos_cada=5000):
         if finalistas is None:
             finalistas = self.finalistas
-
+        
         total = len(finalistas) * votos_cada
 
         print(f"""
 ╔════════════════════════════════════════════════════════════════════╗
-║              HIPPO VOTE - TURBO (10 MINUTOS)                      ║
+║           HIPPO VOTE - ULTRA TURBO (BROWSER COMPARTILHADO)        ║
 ╚════════════════════════════════════════════════════════════════════╝
 
 Configuração:
   Finalistas: {finalistas}
-  Votos/finalista: {votos_cada:,}
+  Votos por finalista: {votos_cada:,}
   Total: {total:,} votos
-  Workers: {self.workers} (TURBO MODE)
-  Duração: ~10 minutos
-  Velocidade: ~{total/10:.0f} votos/minuto ({total/600:.1f} votos/segundo)
-  Locais configurados: {len(self.paises)} (de config.json)
+  Workers: {self.workers}
+  Duração: ~5-7 minutos (browser reutilizado)
+  Velocidade: ~{total/6:.0f} votos/minuto
 
-⚡ RODANDO EM MODO TURBO...
+⚡⚡⚡ INICIANDO ULTRA TURBO...
 """)
-        print("⏳ Iniciando votação... (logs a cada 10 votos)")
-        print("─" * 70)
+
+        # Criar browser UMA VEZ
+        self.playwright_instance = await async_playwright().start()
+        self.browser = await self.playwright_instance.chromium.launch(headless=True, executable_path=self.executable)
 
         self.stats = defaultdict(int)
         inicio = datetime.now()
@@ -166,17 +132,14 @@ Configuração:
 
         for i, tarefa in enumerate(tarefas, 1):
             await tarefa
-            if i % 500 == 0:
-                decorrido = (datetime.now() - inicio).total_seconds() / 60
-                faltam = total - i
-                taxa = i / decorrido if decorrido > 0 else 0
-                eta_min = faltam / taxa if taxa > 0 else 0
-                print(f"  {i:,}/{total:,} votos | {decorrido:.0f}min decorridos | ETA {eta_min:.0f}min")
 
         duracao = (datetime.now() - inicio).total_seconds()
 
-        print(f"""
+        # Fechar browser
+        await self.browser.close()
+        await self.playwright_instance.stop()
 
+        print(f"""
 ════════════════════════════════════════════════════════════════════
 RESULTADO FINAL
 ════════════════════════════════════════════════════════════════════
@@ -189,8 +152,8 @@ Status:
   ⏱️  Timeout:  {self.stats['timeout']}
   ❌ Erros:    {self.stats['erro']}
 ────────────────────────────────────────────────────────────────────
-Total:    {sum(self.stats.values()):,} em {duracao/60:.1f} minutos ({duracao/3600:.1f} horas)
-Taxa:     {sum(self.stats.values())/duracao:.2f} votos/segundo ({(sum(self.stats.values())/duracao)*60:.0f} votos/minuto)
+Total:    {sum(self.stats.values()):,} em {duracao/60:.1f} minutos
+Taxa:     {sum(self.stats.values())/duracao:.2f} votos/segundo
 ════════════════════════════════════════════════════════════════════
 """)
 
