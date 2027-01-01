@@ -7,11 +7,9 @@ import json
 from datetime import datetime
 from collections import defaultdict
 from playwright.async_api import async_playwright
-import csv
-import os
 
 class Votador:
-    def __init__(self, workers=8):
+    def __init__(self, workers=16):
         self.workers = workers
         self.semaphore = asyncio.Semaphore(workers)
         self.stats = defaultdict(int)
@@ -23,13 +21,6 @@ class Votador:
         self.voto_count = 0
         self.browser = None
         self.playwright_instance = None
-
-        # Logging de votos
-        self.log_file = f"votos_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
-        if not os.path.exists(self.log_file):
-            with open(self.log_file, 'w', newline='', encoding='utf-8') as f:
-                writer = csv.writer(f)
-                writer.writerow(['timestamp', 'numero', 'finalista', 'status'])
 
         system = platform.system()
         if system == "Windows":
@@ -80,13 +71,8 @@ class Votador:
                         self.stats_por_finalista[finalista] += 1
                         self.voto_count += 1
 
-                        # Log do voto
-                        with open(self.log_file, 'a', newline='', encoding='utf-8') as f:
-                            writer = csv.writer(f)
-                            writer.writerow([datetime.now().isoformat(), self.voto_count, finalista, 'sucesso'])
-
-                        if self.voto_count % 20 == 0:
-                            print(f"✅ {self.voto_count:,} | C:{self.stats_por_finalista['Cosmo']} P:{self.stats_por_finalista['Pip']}")
+                        if self.voto_count % 50 == 0:
+                            print(f"✅ {self.voto_count:,} votos para {finalista}")
 
                     await context.close()
                     return True
@@ -120,18 +106,17 @@ class Votador:
 
         print(f"""
 ╔════════════════════════════════════════════════════════════════════╗
-║           HIPPO VOTE - PLAYWRIGHT OTIMIZADO                       ║
+║           HIPPO VOTE - COSMO TURBO (20K VOTOS)                    ║
 ╚════════════════════════════════════════════════════════════════════╝
 
 Configuração:
-  Finalistas: {finalistas}
-  Votos/finalista: {votos_cada:,}
-  Total: {total:,} votos
+  Finalista: {finalistas}
+  Votos: {votos_cada:,}
   Workers: {self.workers}
-  Duração: ~20-30 minutos (Playwright com captcha)
-  Velocidade: ~{total/25:.0f} votos/minuto
+  Duração: ~30-40 minutos
+  Velocidade: ~{total/35:.0f} votos/minuto
 
-⚡ INICIANDO... (Playwright resolve captcha automaticamente)
+⚡ INICIANDO... COSMO POWER!
 """)
 
         # Criar browser UMA VEZ
@@ -164,9 +149,7 @@ Configuração:
 ════════════════════════════════════════════════════════════════════
 RESULTADO FINAL
 ════════════════════════════════════════════════════════════════════
-Votos por Finalista:
-  • Cosmo: {self.stats_por_finalista['Cosmo']:,}
-  • Pip:   {self.stats_por_finalista['Pip']:,}
+Cosmo: {self.stats_por_finalista['Cosmo']:,} votos
 
 Status:
   ✅ Sucesso:  {self.stats['sucesso']:,}
@@ -179,8 +162,8 @@ Taxa:     {sum(self.stats.values())/duracao:.2f} votos/segundo ({(sum(self.stats
 """)
 
 async def main():
-    votador = Votador(workers=8)
-    await votador.run(['Cosmo', 'Pip'], votos_cada=5000)
+    votador = Votador(workers=16)
+    await votador.run(['Cosmo'], votos_cada=20000)
 
 if __name__ == "__main__":
     asyncio.run(main())
