@@ -21,6 +21,16 @@ class Votador:
         self.voto_count = 0
         self.browser = None
         self.playwright_instance = None
+        self.proxy_index = 0
+
+        # Carregar proxies
+        self.proxies = []
+        try:
+            with open('proxies.json', 'r') as f:
+                self.proxies = json.load(f)
+                print(f"✅ {len(self.proxies)} proxies carregados")
+        except:
+            print("⚠️ proxies.json não encontrado - rodando sem proxy")
 
         system = platform.system()
         if system == "Windows":
@@ -42,12 +52,23 @@ class Votador:
             print(f"⚠️ Config não encontrada: {e}")
             self.finalistas = ['Cosmo', 'Pip']
 
+    def get_proxy(self):
+        """Retorna próximo proxy em rotação"""
+        if not self.proxies:
+            return None
+        proxy = self.proxies[self.proxy_index % len(self.proxies)]
+        self.proxy_index += 1
+        return proxy
+
     async def votar(self, finalista):
         async with self.semaphore:
             context = None
             try:
-                # Criar contexto + página (reutilizando browser)
-                context = await self.browser.new_context()
+                # Criar contexto com proxy
+                proxy = self.get_proxy()
+                context_opts = {'proxy': proxy} if proxy else {}
+
+                context = await self.browser.new_context(**context_opts)
                 page = await context.new_page()
 
                 # Navegar pra página
