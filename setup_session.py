@@ -2,7 +2,6 @@
 import asyncio
 import nodriver as wd
 import json
-import os
 
 async def setup():
     print("🔧 SETUP - Resolvendo captcha UMA VEZ\n")
@@ -18,52 +17,61 @@ async def setup():
     # Aguardar o usuário resolver o captcha
     await asyncio.sleep(15)  # 15 segundos pra clicar
 
-    print("🔍 Verificando se captcha foi resolvido...")
+    print("🔍 Extraindo dados da sessão...")
     await asyncio.sleep(5)
 
-    # Extrair cookies
-    cookies = await browser.get_cookies()
-
-    # Extrair local storage
-    local_storage = await page.evaluate("""
-        () => {
-            let ls = {};
-            for (let i = 0; i < localStorage.length; i++) {
-                let key = localStorage.key(i);
-                ls[key] = localStorage.getItem(key);
+    # Extrair local storage (mais confiável)
+    local_storage = {}
+    try:
+        local_storage = await page.evaluate("""
+            () => {
+                let ls = {};
+                for (let i = 0; i < localStorage.length; i++) {
+                    let key = localStorage.key(i);
+                    ls[key] = localStorage.getItem(key);
+                }
+                return ls;
             }
-            return ls;
-        }
-    """)
+        """)
+        print(f"✅ LocalStorage: {len(local_storage)} itens")
+    except Exception as e:
+        print(f"⚠️ Erro ao extrair localStorage: {e}")
 
     # Extrair session storage
-    session_storage = await page.evaluate("""
-        () => {
-            let ss = {};
-            for (let i = 0; i < sessionStorage.length; i++) {
-                let key = sessionStorage.key(i);
-                ss[key] = sessionStorage.getItem(key);
+    session_storage = {}
+    try:
+        session_storage = await page.evaluate("""
+            () => {
+                let ss = {};
+                for (let i = 0; i < sessionStorage.length; i++) {
+                    let key = sessionStorage.key(i);
+                    ss[key] = sessionStorage.getItem(key);
+                }
+                return ss;
             }
-            return ss;
-        }
-    """)
+        """)
+        print(f"✅ SessionStorage: {len(session_storage)} itens")
+    except Exception as e:
+        print(f"⚠️ Erro ao extrair sessionStorage: {e}")
+
+    # Obter URL atual (confirma que navegou)
+    current_url = page.cur_url
+    print(f"✅ URL atual: {current_url}")
 
     # Salvar tudo em JSON
     session_data = {
-        'cookies': cookies,
         'localStorage': local_storage,
-        'sessionStorage': session_storage
+        'sessionStorage': session_storage,
+        'url': current_url,
+        'timestamp': str(asyncio.get_event_loop().time())
     }
 
-    with open('session.json', 'w') as f:
-        json.dump(session_data, f, indent=2)
+    with open('session.json', 'w', encoding='utf-8') as f:
+        json.dump(session_data, f, indent=2, ensure_ascii=False)
 
-    print(f"✅ Sessão salva em session.json!")
-    print(f"   Cookies: {len(cookies)}")
-    print(f"   LocalStorage: {len(local_storage)}")
-    print(f"   SessionStorage: {len(session_storage)}")
+    print(f"\n✅ Sessão salva em session.json!")
 
     await browser.stop()
-    print("\n✅ Pronto! Agora rode: python3 vote_with_session.py")
+    print("✅ Pronto! Agora rode: python3 vote_with_session.py")
 
 asyncio.run(setup())
