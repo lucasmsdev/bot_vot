@@ -11,11 +11,24 @@ async def test():
     await page.evaluate("""
         document.querySelector('input[value="cosmo"]').click();
     """)
-    await page.sleep(2)
+    await page.sleep(4)
+
+    print('🖱️ Procurando botão Submit...')
+    resultado = await page.evaluate("""
+        return {
+            botao_encontrado: !!document.querySelector('button.go'),
+            texto: document.querySelector('button.go')?.textContent
+        };
+    """)
+    print(f'   Resultado: {resultado}')
 
     print('🖱️ Clicando em Submit via JavaScript...')
     await page.evaluate("""
-        document.querySelector('button.go').click();
+        let btn = document.querySelector('button.go');
+        if (btn) {
+            btn.disabled = false;
+            btn.click();
+        }
     """)
     await page.sleep(3)
 
