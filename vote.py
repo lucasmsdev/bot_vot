@@ -43,16 +43,14 @@ class Votador:
     async def votar(self, finalista):
         async with self.semaphore:
             try:
-                delay = random.uniform(0.05, 0.2)
-                await asyncio.sleep(delay)
-
+                # Sem delay - máxima velocidade
                 async with async_playwright() as p:
                     browser = await p.chromium.launch(headless=True, executable_path=self.executable)
                     context = await browser.new_context()
                     page = await context.new_page()
 
-                    await page.goto('https://hippo.metrorichmondzoo.com', wait_until='domcontentloaded', timeout=8000)
-                    await page.wait_for_timeout(random.uniform(300, 800))
+                    await page.goto('https://hippo.metrorichmondzoo.com', wait_until='domcontentloaded', timeout=5000)
+                    await page.wait_for_timeout(100)
 
                     finalista_lower = finalista.lower()
                     radio = await page.query_selector(f'input[type="radio"][name="finalist"][value="{finalista_lower}"]')
@@ -72,24 +70,21 @@ class Votador:
                                 self.voto_count += 1
                                 voto_num = self.voto_count
 
-                            print(f"✅ Voto #{voto_num:,}: {finalista.upper()} votado com sucesso!")
+                            # Print a cada 100 votos apenas
+                            if voto_num % 100 == 0:
+                                print(f"✅ {voto_num:,} | C:{self.stats_por_finalista['Cosmo']} P:{self.stats_por_finalista['Pip']}")
                             return True
 
                     async with self.lock:
                         self.stats['erro'] += 1
                         self.voto_count += 1
-                        voto_num = self.voto_count
 
-                    print(f"❌ Voto #{voto_num:,}: {finalista} FALHOU (radio/button não encontrado)")
                     return False
 
             except Exception as e:
                 async with self.lock:
                     self.stats['timeout'] += 1
                     self.voto_count += 1
-                    voto_num = self.voto_count
-
-                print(f"⏱️  Voto #{voto_num:,}: {finalista} TIMEOUT - {str(e)[:50]}")
                 return False
             finally:
                 try:
@@ -195,7 +190,7 @@ Taxa:     {sum(self.stats.values())/duracao:.2f} votos/segundo ({(sum(self.stats
 """)
 
 async def main():
-    votador = Votador(workers=16)
+    votador = Votador(workers=24)
     await votador.run(['Cosmo', 'Pip'], votos_cada=5000)
 
 if __name__ == "__main__":
