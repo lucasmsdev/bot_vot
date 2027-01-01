@@ -53,20 +53,21 @@ class Votador:
             self.finalistas = ['Cosmo', 'Pip']
 
     def get_proxy(self):
-        """Retorna próximo proxy em rotação"""
+        """Retorna próximo proxy em rotação (formato Playwright)"""
         if not self.proxies:
             return None
-        proxy = self.proxies[self.proxy_index % len(self.proxies)]
+        proxy_str = self.proxies[self.proxy_index % len(self.proxies)]
         self.proxy_index += 1
-        return proxy
+        # Formato correto: {"server": "http://ip:port"}
+        return {"server": proxy_str}
 
     async def votar(self, finalista):
         async with self.semaphore:
             context = None
             try:
                 # Criar contexto com proxy
-                proxy = self.get_proxy()
-                context_opts = {'proxy': proxy} if proxy else {}
+                proxy_opts = self.get_proxy()
+                context_opts = {'proxy': proxy_opts} if proxy_opts else {}
 
                 context = await self.browser.new_context(**context_opts)
                 page = await context.new_page()
