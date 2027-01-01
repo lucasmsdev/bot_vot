@@ -93,7 +93,11 @@ Configuração:
             except Exception as e:
                 self.erros += 1
 
-        await browser.stop()
+        # Fechar browser
+        try:
+            browser.stop()
+        except:
+            pass
 
         duracao = (datetime.now() - inicio).total_seconds()
 
