@@ -1,0 +1,28 @@
+{
+  "url": "https://hippo.metrorichmondzoo.com",
+  "finalistas": ["Cosmo"],
+  "votos_por_finalista": 10000,
+  "workers": 8,
+  "headless": true,
+  "max_tentativas": 3,
+  "timeout_pagina": 30000,
+  "timeout_turnstile": 30,
+  "paises": {
+    "United States": 0.60,
+    "Canada": 0.12,
+    "United Kingdom": 0.08,
+    "Australia": 0.07,
+    "Brazil": 0.05,
+    "Mexico": 0.03,
+    "Hong Kong": 0.02,
+    "Singapore": 0.02,
+    "India": 0.01
+  },
+  "modo": "advanced",
+  "scheduler": {
+    "enabled": true,
+    "votos_por_ciclo": 2500,
+    "intervalo_minutos": 90,
+    "nota": "10k votos/dia = 2.5k a cada 90min (24h = 4 ciclos = 10k)"
+  }
+}
