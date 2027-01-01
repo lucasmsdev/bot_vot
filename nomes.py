@@ -1,5 +1,13 @@
 NOMES_POR_PAIS = {
-    "United States": [
+    "Virginia": [
+        "Robert E. Lee", "Thomas Jefferson", "George Washington", "Patrick Henry", "James Madison",
+        "John Tyler", "Zachary Taylor", "Woodrow Wilson", "Harry Truman", "Ronald Reagan",
+        "Mary Washington", "Eleanor Lee", "Martha Jefferson", "Anne Madison", "Elizabeth Monroe",
+        "William Richmond", "James Arlington", "Robert Alexandria", "Charles Richmond", "George Petersburg",
+        "Thomas Newport", "Samuel Charlottesville", "John Roanoke", "Michael Lynch", "David Fairfax",
+        "Sarah Winchester", "Jennifer Richmond", "Amanda Lynchburg", "Jessica Alexandria", "Laura Arlington"
+    ],
+    "United States (Other)": [
         "John Smith", "Mary Johnson", "Robert Brown", "Patricia Davis", "Michael Wilson",
         "Jennifer Moore", "David Taylor", "Linda Anderson", "James Thomas", "Barbara Jackson",
         "Christopher White", "Susan Harris", "Daniel Martin", "Jessica Thompson", "Matthew Garcia",

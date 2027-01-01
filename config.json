@@ -8,15 +8,13 @@
   "timeout_pagina": 30000,
   "timeout_turnstile": 30,
   "paises": {
-    "United States": 0.40,
-    "Canada": 0.15,
-    "United Kingdom": 0.12,
-    "Australia": 0.10,
-    "Brazil": 0.08,
-    "Mexico": 0.05,
-    "Hong Kong": 0.03,
-    "Singapore": 0.03,
-    "India": 0.04
+    "Virginia": 0.43,
+    "United States (Other)": 0.42,
+    "Canada": 0.05,
+    "United Kingdom": 0.04,
+    "Australia": 0.03,
+    "Brazil": 0.02,
+    "Mexico": 0.01
   },
   "usar_nomes_reais": true,
   "modo": "advanced",
