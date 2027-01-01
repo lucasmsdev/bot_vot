@@ -21,13 +21,16 @@ class Votador:
     async def votar(self, finalista):
         async with self.semaphore:
             try:
+                delay = random.uniform(2, 8)
+                await asyncio.sleep(delay)
+
                 async with async_playwright() as p:
                     browser = await p.chromium.launch(headless=True, executable_path=self.executable)
                     context = await browser.new_context()
                     page = await context.new_page()
 
                     await page.goto('https://hippo.metrorichmondzoo.com', wait_until='domcontentloaded', timeout=10000)
-                    await page.wait_for_timeout(1500)
+                    await page.wait_for_timeout(random.uniform(1500, 2500))
 
                     finalista_lower = finalista.lower()
                     radio = await page.query_selector(f'input[type="radio"][name="finalist"][value="{finalista_lower}"]')

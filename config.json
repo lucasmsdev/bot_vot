@@ -40,8 +40,8 @@
   "modo": "advanced",
   "scheduler": {
     "enabled": true,
-    "votos_por_ciclo": 5000,
-    "intervalo_minutos": 180,
-    "nota": "20k votos/dia = 5k a cada 180min (24h = 4 ciclos = 20k)"
+    "votos_por_ciclo": 2500,
+    "intervalo_minutos": 270,
+    "nota": "10k votos/18h = 2.5k a cada 270min (4 ciclos em 18 horas, mais espaçado = menos suspeito)"
   }
 }
