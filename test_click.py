@@ -7,12 +7,16 @@ async def test():
     page = await browser.get('https://hippo.metrorichmondzoo.com')
     await page.sleep(3)
 
-    print('🖱️ Clicando em Cosmo...')
-    await page.click('input[value="cosmo"]')
+    print('🖱️ Clicando em Cosmo via JavaScript...')
+    await page.evaluate("""
+        document.querySelector('input[value="cosmo"]').click();
+    """)
     await page.sleep(2)
 
-    print('🖱️ Clicando em Submit...')
-    await page.click('button.go')
+    print('🖱️ Clicando em Submit via JavaScript...')
+    await page.evaluate("""
+        document.querySelector('button.go').click();
+    """)
     await page.sleep(3)
 
     print('✅ Pronto!')
