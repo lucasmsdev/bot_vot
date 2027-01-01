@@ -1,80 +1,84 @@
 #!/usr/bin/env python3
 import asyncio
 import nodriver as wd
-import random
-from datetime import datetime
+import os
 
 async def votar():
     print(f"""
 ╔════════════════════════════════════════════════════════════════════╗
-║           HIPPO VOTE - NODRIVER (20K VOTOS)                       ║
+║           VOTAÇÃO - CONECTANDO AO NAVEGADOR ABERTO                ║
 ╚════════════════════════════════════════════════════════════════════╝
 
-Configuração:
-  Votos: 20,000
-  Método: nodriver (sem captcha, já resolvido)
-  Velocidade: ~100-200 votos/minuto
-
-⚡ INICIANDO...
+⏳ Conectando ao navegador do setup_captcha_open.py...
 """)
 
-    # Conectar ao navegador existente
-    browser = await wd.start()
+    # LER a porta salva
+    if not os.path.exists('browser_port.txt'):
+        print("❌ browser_port.txt não encontrado!")
+        print("⚠️  Rode setup_captcha_open.py PRIMEIRO!")
+        return
+
+    with open('browser_port.txt', 'r') as f:
+        port = int(f.read().strip())
+
+    print(f"✅ Conectado à PORTA: {port}\n")
+
+    # Conectar ao navegador JÁ ABERTO
+    browser = await wd.connect(f'localhost:{port}')
+
+    # Pegar a página já aberta
+    pages = await browser.pages
+    if not pages:
+        print("❌ Nenhuma página aberta!")
+        return
+
+    page = pages[0]
 
     sucesso = 0
     erros = 0
-    inicio = datetime.now()
 
-    for i in range(20000):
+    for i in range(100):  # 100 votos pra testar
+        print(f"\n{'='*60}")
+        print(f"🗳️  VOTO #{i+1}")
+        print(f"{'='*60}")
+
         try:
-            page = await browser.get('https://hippo.metrorichmondzoo.com')
+            # 1. CLICAR EM COSMO
+            print("1️⃣  Clicando em Cosmo...")
+            await page.evaluate("""
+                document.querySelector('input[value="cosmo"]').click();
+            """)
+            print("   ✅ Cosmo clicado!")
+            await page.sleep(5)
 
-            # Aguardar página carregar (MUITO LENTO)
-            await page.sleep(8)
+            # 2. CLICAR EM SUBMIT
+            print("2️⃣  Clicando em Submit...")
+            await page.evaluate("""
+                let btn = document.querySelector('button.go');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.click();
+                }
+            """)
+            print("   ✅ Submit clicado!")
+            await page.sleep(5)
 
-            # Encontrar e clicar em Cosmo
-            try:
-                cosmo_input = await page.find('input[value="cosmo"]', singles=True)
-                if cosmo_input:
-                    await cosmo_input.click()
-                    await page.sleep(5)
-            except:
-                pass
-
-            # Encontrar e clicar no botão enviar
-            try:
-                button = await page.find('form.ballot button.go', singles=True)
-                if button:
-                    await button.click()
-                    await page.sleep(8)
-                    sucesso += 1
-                else:
-                    erros += 1
-            except:
-                erros += 1
-
-            if (i + 1) % 100 == 0:
-                duracao_atual = (datetime.now() - inicio).total_seconds()
-                velocidade = (i + 1) / duracao_atual if duracao_atual > 0 else 0
-                print(f"✅ {i+1:,} votos | Sucesso: {sucesso} | Taxa: {velocidade:.2f} votos/s")
+            sucesso += 1
 
         except Exception as e:
+            print(f"   ❌ ERRO: {e}")
             erros += 1
-
-    duracao = (datetime.now() - inicio).total_seconds()
+            await page.sleep(5)
 
     print(f"""
 ════════════════════════════════════════════════════════════════════
 RESULTADO FINAL
 ════════════════════════════════════════════════════════════════════
-Cosmo: {sucesso:,} votos
+Votos: {sucesso:,}
 
 Status:
   ✅ Sucesso:  {sucesso:,}
   ❌ Erros:    {erros:,}
-────────────────────────────────────────────────────────────────────
-Total:    {sucesso + erros:,} em {duracao/60:.1f} minutos
-Taxa:     {(sucesso + erros)/duracao:.2f} votos/segundo
 ════════════════════════════════════════════════════════════════════
 """)
 

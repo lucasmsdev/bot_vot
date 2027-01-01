@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import asyncio
 import nodriver as wd
+import json
 
 async def setup():
     print("""
@@ -18,6 +19,15 @@ async def setup():
 """)
 
     browser = await wd.start()
+
+    # Salvar a porta pra que vote_with_session.py use
+    port = browser.port
+    with open('browser_port.txt', 'w') as f:
+        f.write(str(port))
+
+    print(f"✅ Navegador aberto na PORTA: {port}")
+    print("📝 Porta salva em browser_port.txt\n")
+
     page = await browser.get('https://hippo.metrorichmondzoo.com')
     await page.sleep(2)
 
@@ -40,8 +50,9 @@ async def setup():
         });
     """)
 
-    print("✅ Navegador aberto! Aguardando seus cliques...")
+    print("✅ Navegador pronto! Clique no CAPTCHA, COSMO e SUBMIT!")
     print("📍 Observe o TÍTULO da janela - vai mudar quando clicar!\n")
+    print("⏳ Deixe este terminal aberto enquanto roda vote_with_session.py em outro!\n")
 
     # Fica aberto indefinidamente
     await asyncio.sleep(99999)
