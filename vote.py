@@ -3,6 +3,7 @@ import asyncio
 import random
 import glob
 import platform
+import json
 from datetime import datetime
 from collections import defaultdict
 from playwright.async_api import async_playwright
@@ -14,6 +15,8 @@ class Votador:
         self.stats = defaultdict(int)
         self.lock = asyncio.Lock()
         self.executable = None
+        self.paises = {}
+        self.finalistas = []
 
         system = platform.system()
         if system == "Windows":
@@ -24,6 +27,16 @@ class Votador:
             candidates = glob.glob('/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell')
             if candidates:
                 self.executable = candidates[0]
+
+        # Carregar config.json
+        try:
+            with open('config.json', 'r') as f:
+                config = json.load(f)
+                self.paises = config.get('paises', {})
+                self.finalistas = config.get('finalistas', ['Cosmo', 'Pip'])
+        except Exception as e:
+            print(f"⚠️ Aviso: config.json não encontrado ou inválido: {e}")
+            self.finalistas = ['Cosmo', 'Pip']
 
     async def votar(self, finalista):
         async with self.semaphore:
@@ -93,7 +106,20 @@ class Votador:
             print("Abortando. Verifique o site.\n")
             return False
 
-    async def run(self, finalistas, votos_cada):
+    def selecionar_local(self):
+        """Seleciona um país/estado baseado nos pesos de config.json"""
+        if not self.paises:
+            return None
+
+        # Usa random.choices com pesos para seleção proporcional
+        locais = list(self.paises.keys())
+        pesos = list(self.paises.values())
+        return random.choices(locais, weights=pesos, k=1)[0]
+
+    async def run(self, finalistas=None, votos_cada=5000):
+        if finalistas is None:
+            finalistas = self.finalistas
+
         total = len(finalistas) * votos_cada
 
         print(f"""
@@ -108,6 +134,7 @@ Configuração:
   Workers: {self.workers}
   Duração: ~6 horas (distribuído)
   Velocidade: ~{total/360:.0f} votos/minuto
+  Locais configurados: {len(self.paises)} (de config.json)
 
 Rodando votos...
 """)
