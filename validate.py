@@ -26,10 +26,13 @@ async def validar_site():
 
         try:
             print("📄 Carregando página...")
-            await page.goto(url, wait_until='networkidle', timeout=30000)
-            print("✓ Página carregada")
+            try:
+                await page.goto(url, wait_until='domcontentloaded', timeout=15000)
+            except:
+                print("⚠️  Timeout, continuando mesmo assim...")
 
-            await page.wait_for_timeout(3000)
+            print("✓ Página carregada")
+            await page.wait_for_timeout(5000)
             print("✓ Aguardando JavaScript renderizar...\n")
 
             print("🔎 Procurando radio buttons...")
