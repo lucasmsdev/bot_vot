@@ -2,6 +2,7 @@
 import asyncio
 import random
 import glob
+import platform
 from datetime import datetime
 from collections import defaultdict
 from playwright.async_api import async_playwright
@@ -14,9 +15,15 @@ class Votador:
         self.lock = asyncio.Lock()
         self.executable = None
 
-        candidates = glob.glob('C:\\Users\\*\\AppData\\Local\\ms-playwright\\chromium*\\chrome-headless-shell-win64\\chrome-headless-shell.exe')
-        if candidates:
-            self.executable = candidates[0]
+        system = platform.system()
+        if system == "Windows":
+            candidates = glob.glob('C:\\Users\\*\\AppData\\Local\\ms-playwright\\chromium*\\chrome-headless-shell-win64\\chrome-headless-shell.exe')
+            if candidates:
+                self.executable = candidates[0]
+        elif system == "Linux":
+            candidates = glob.glob('/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell')
+            if candidates:
+                self.executable = candidates[0]
 
     async def votar(self, finalista):
         async with self.semaphore:
