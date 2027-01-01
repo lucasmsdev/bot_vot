@@ -29,20 +29,14 @@ class Votador:
                     await page.goto('https://hippo.metrorichmondzoo.com', wait_until='domcontentloaded', timeout=10000)
                     await page.wait_for_timeout(1500)
 
-                    radios = await page.query_selector_all('input[type="radio"]')
+                    finalista_lower = finalista.lower()
+                    radio = await page.query_selector(f'input[type="radio"][name="finalist"][value="{finalista_lower}"]')
 
-                    alvo = None
-                    for radio in radios:
-                        label = await radio.evaluate('el => el.closest("label") ? el.closest("label").textContent : null')
-                        if label and finalista in label:
-                            alvo = radio
-                            break
-
-                    if alvo:
-                        await alvo.check()
+                    if radio:
+                        await radio.check()
                         await page.wait_for_timeout(500)
 
-                        button = await page.query_selector('button[type="submit"]')
+                        button = await page.query_selector('form.ballot button.go')
                         if button:
                             await button.click()
                             await page.wait_for_timeout(800)
