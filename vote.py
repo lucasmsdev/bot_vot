@@ -7,6 +7,8 @@ import json
 from datetime import datetime
 from collections import defaultdict
 from playwright.async_api import async_playwright
+import csv
+import os
 
 class Votador:
     def __init__(self, workers=8):
@@ -21,6 +23,13 @@ class Votador:
         self.voto_count = 0
         self.browser = None
         self.playwright_instance = None
+
+        # Logging de votos
+        self.log_file = f"votos_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+        if not os.path.exists(self.log_file):
+            with open(self.log_file, 'w', newline='', encoding='utf-8') as f:
+                writer = csv.writer(f)
+                writer.writerow(['timestamp', 'numero', 'finalista', 'status'])
 
         system = platform.system()
         if system == "Windows":
@@ -70,6 +79,12 @@ class Votador:
                         self.stats['sucesso'] += 1
                         self.stats_por_finalista[finalista] += 1
                         self.voto_count += 1
+
+                        # Log do voto
+                        with open(self.log_file, 'a', newline='', encoding='utf-8') as f:
+                            writer = csv.writer(f)
+                            writer.writerow([datetime.now().isoformat(), self.voto_count, finalista, 'sucesso'])
+
                         if self.voto_count % 20 == 0:
                             print(f"✅ {self.voto_count:,} | C:{self.stats_por_finalista['Cosmo']} P:{self.stats_por_finalista['Pip']}")
 
