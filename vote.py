@@ -43,7 +43,7 @@ class Votador:
     async def votar(self, finalista):
         async with self.semaphore:
             try:
-                delay = random.uniform(0.5, 2)
+                delay = random.uniform(0.05, 0.2)
                 await asyncio.sleep(delay)
 
                 async with async_playwright() as p:
@@ -51,8 +51,8 @@ class Votador:
                     context = await browser.new_context()
                     page = await context.new_page()
 
-                    await page.goto('https://hippo.metrorichmondzoo.com', wait_until='domcontentloaded', timeout=10000)
-                    await page.wait_for_timeout(random.uniform(800, 1500))
+                    await page.goto('https://hippo.metrorichmondzoo.com', wait_until='domcontentloaded', timeout=8000)
+                    await page.wait_for_timeout(random.uniform(300, 800))
 
                     finalista_lower = finalista.lower()
                     radio = await page.query_selector(f'input[type="radio"][name="finalist"][value="{finalista_lower}"]')
@@ -139,19 +139,19 @@ class Votador:
 
         print(f"""
 ╔════════════════════════════════════════════════════════════════════╗
-║              HIPPO VOTE - CONTÍNUO (6 HORAS)                      ║
+║              HIPPO VOTE - TURBO (10 MINUTOS)                      ║
 ╚════════════════════════════════════════════════════════════════════╝
 
 Configuração:
   Finalistas: {finalistas}
   Votos/finalista: {votos_cada:,}
   Total: {total:,} votos
-  Workers: {self.workers}
-  Duração: ~6 horas (distribuído)
-  Velocidade: ~{total/360:.0f} votos/minuto
+  Workers: {self.workers} (TURBO MODE)
+  Duração: ~10 minutos
+  Velocidade: ~{total/10:.0f} votos/minuto ({total/600:.1f} votos/segundo)
   Locais configurados: {len(self.paises)} (de config.json)
 
-Rodando votos...
+⚡ RODANDO EM MODO TURBO...
 """)
 
         self.stats = defaultdict(int)
@@ -195,7 +195,7 @@ Taxa:     {sum(self.stats.values())/duracao:.2f} votos/segundo ({(sum(self.stats
 """)
 
 async def main():
-    votador = Votador(workers=4)
+    votador = Votador(workers=16)
     await votador.run(['Cosmo', 'Pip'], votos_cada=5000)
 
 if __name__ == "__main__":
