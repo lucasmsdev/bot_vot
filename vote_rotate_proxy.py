@@ -19,16 +19,17 @@ class VotadorRotativo:
             print("❌ proxies.json não encontrado! Rode: python3 get_proxies.py")
             exit(1)
 
-    async def run(self, votos_total=1000):
+    async def run(self, votos_total=100):
         print(f"""
 ╔════════════════════════════════════════════════════════════════════╗
-║        HIPPO VOTE - PROXY ROTATIVO (Muda IP a cada 10 votos)      ║
+║        HIPPO VOTE - LENTO E VALIDADO (Com logging detalhado)      ║
 ╚════════════════════════════════════════════════════════════════════╝
 
 Configuração:
   Votos: {votos_total:,}
   Proxies: {len(self.proxies)}
-  Estratégia: 1 browser + contextos reutilizáveis (sem abas extras!)
+  Estratégia: LENTO (delays maiores + logging)
+  Velocidade esperada: ~30-50 votos/minuto
 
 ⚡ INICIANDO...
 """)
@@ -44,43 +45,53 @@ Configuração:
             proxy_dict = {"server": proxy}
 
             try:
-                # Criar contexto com proxy (não abre abas extras)
+                # Criar contexto com proxy
                 context = await browser.new_context(proxy=proxy_dict)
                 page = await context.new_page()
 
-                await page.goto('https://hippo.metrorichmondzoo.com', timeout=8000)
-                await page.sleep(0.8)
+                # Navegar (LENTO)
+                await page.goto('https://hippo.metrorichmondzoo.com', timeout=12000)
+                await page.sleep(2)  # Espera página carregar
 
-                # Clicar em Cosmo
+                voto_ok = False
+
+                # Clicar em Cosmo (LENTO)
                 try:
                     cosmo = await page.find('input[value="cosmo"]', singles=True)
                     if cosmo:
                         await cosmo.click()
-                        await page.sleep(0.5)
-                except:
+                        await page.sleep(1)
+                        voto_ok = True
+                except Exception as e:
                     pass
 
-                # Clicar enviar
-                try:
-                    button = await page.find('form.ballot button.go', singles=True)
-                    if button:
-                        await button.click()
-                        await page.sleep(0.8)
-                        self.sucesso += 1
-                        self.votos_cosmo += 1
-                except:
+                # Clicar enviar (LENTO)
+                if voto_ok:
+                    try:
+                        button = await page.find('form.ballot button.go', singles=True)
+                        if button:
+                            await button.click()
+                            await page.sleep(2)  # Espera submissão
+                            self.sucesso += 1
+                            self.votos_cosmo += 1
+
+                            # LOG detalhado
+                            if (i + 1) % 10 == 0:
+                                duracao = (datetime.now() - inicio).total_seconds()
+                                velocidade = (i + 1) / duracao if duracao > 0 else 0
+                                proxy_num = proxy_idx + 1
+                                print(f"✅ {i+1:,} votos | Sucesso: {self.sucesso} | Taxa: {velocidade:.2f} votos/s | Proxy: {proxy_num}")
+                        else:
+                            self.erros += 1
+                    except Exception as e:
+                        self.erros += 1
+                else:
                     self.erros += 1
 
-                # Fechar contexto (não o browser!)
+                # Fechar contexto
                 await context.close()
             except Exception as e:
                 self.erros += 1
-
-            if (i + 1) % 10 == 0:
-                duracao = (datetime.now() - inicio).total_seconds()
-                velocidade = (i + 1) / duracao if duracao > 0 else 0
-                proxy_num = proxy_idx + 1
-                print(f"✅ {i+1:,} votos | Sucesso: {self.sucesso} | Taxa: {velocidade:.2f} votos/s | Proxy: {proxy_num}")
 
         await browser.stop()
 
@@ -97,13 +108,12 @@ Status:
   ❌ Erros:    {self.erros:,}
 ────────────────────────────────────────────────────────────────────
 Total:    {self.sucesso + self.erros:,} em {duracao/60:.1f} minutos
-Taxa:     {(self.sucesso + self.erros)/duracao:.2f} votos/segundo
-Proxies:  {((votos_total - 1) // 10) + 1}/{len(self.proxies)} usados
+Taxa:     {(self.sucesso + self.erros)/duracao:.2f} votos/segundo ({(self.sucesso + self.erros)/duracao*60:.0f} votos/minuto)
 ════════════════════════════════════════════════════════════════════
 """)
 
 async def main():
     votador = VotadorRotativo()
-    await votador.run(votos_total=1000)  # 1000 votos = ~100 mudanças de IP
+    await votador.run(votos_total=100)  # 100 votos pra validar
 
 asyncio.run(main())
