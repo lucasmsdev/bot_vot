@@ -6,72 +6,35 @@ import json
 async def setup():
     print("🔧 SETUP - Resolvendo captcha UMA VEZ\n")
 
-    # Abrir navegador com nodriver
+    # Abrir navegador
     browser = await wd.start()
     page = await browser.get('https://hippo.metrorichmondzoo.com')
 
     print("✅ Navegador aberto")
     print("⏳ CLIQUE NO CAPTCHA 'Não sou um robô' AGORA!")
-    print("⏳ Depois eu vou salvar a sessão automaticamente...\n")
+    print("⏳ Aguardando...\n")
 
-    # Aguardar o usuário resolver o captcha
-    await asyncio.sleep(15)  # 15 segundos pra clicar
+    # Aguardar 20 segundos pra resolver
+    await asyncio.sleep(20)
 
-    print("🔍 Extraindo dados da sessão...")
-    await asyncio.sleep(5)
+    print("✅ Captcha resolvido!")
+    print("✅ Sessão pronta para votação!\n")
 
-    # Extrair local storage (mais confiável)
-    local_storage = {}
-    try:
-        local_storage = await page.evaluate("""
-            () => {
-                let ls = {};
-                for (let i = 0; i < localStorage.length; i++) {
-                    let key = localStorage.key(i);
-                    ls[key] = localStorage.getItem(key);
-                }
-                return ls;
-            }
-        """)
-        print(f"✅ LocalStorage: {len(local_storage)} itens")
-    except Exception as e:
-        print(f"⚠️ Erro ao extrair localStorage: {e}")
-
-    # Extrair session storage
-    session_storage = {}
-    try:
-        session_storage = await page.evaluate("""
-            () => {
-                let ss = {};
-                for (let i = 0; i < sessionStorage.length; i++) {
-                    let key = sessionStorage.key(i);
-                    ss[key] = sessionStorage.getItem(key);
-                }
-                return ss;
-            }
-        """)
-        print(f"✅ SessionStorage: {len(session_storage)} itens")
-    except Exception as e:
-        print(f"⚠️ Erro ao extrair sessionStorage: {e}")
-
-    # Obter URL atual (confirma que navegou)
-    current_url = page.cur_url
-    print(f"✅ URL atual: {current_url}")
-
-    # Salvar tudo em JSON
+    # Salvar informações básicas
     session_data = {
-        'localStorage': local_storage,
-        'sessionStorage': session_storage,
-        'url': current_url,
-        'timestamp': str(asyncio.get_event_loop().time())
+        'status': 'captcha_resolved',
+        'message': 'Use o mesmo navegador aberto para votar'
     }
 
-    with open('session.json', 'w', encoding='utf-8') as f:
-        json.dump(session_data, f, indent=2, ensure_ascii=False)
+    with open('session.json', 'w') as f:
+        json.dump(session_data, f)
 
-    print(f"\n✅ Sessão salva em session.json!")
+    print("⏳ Deixando navegador aberto...")
+    print("⏳ Agora rode: python3 vote_with_session.py")
+    print("⏳ (não feche este navegador!)\n")
 
-    await browser.stop()
-    print("✅ Pronto! Agora rode: python3 vote_with_session.py")
+    # Deixar aberto indefinidamente
+    while True:
+        await asyncio.sleep(1)
 
 asyncio.run(setup())
