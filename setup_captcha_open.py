@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 import asyncio
 import nodriver as wd
-import json
 
 async def setup():
     print("""
@@ -20,8 +19,8 @@ async def setup():
 
     browser = await wd.start()
 
-    # Salvar a porta pra que vote_with_session.py use
-    port = browser.port
+    # nodriver usa porta padrão 9222
+    port = 9222
     with open('browser_port.txt', 'w') as f:
         f.write(str(port))
 
