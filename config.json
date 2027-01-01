@@ -1,0 +1,25 @@
+{
+  "url": "https://hippo.metrorichmondzoo.com",
+  "finalistas": ["Moe", "Pip", "Cosmo", "Tater"],
+  "votos_por_finalista": 5,
+  "workers": 4,
+  "headless": true,
+  "max_tentativas": 3,
+  "timeout_pagina": 30000,
+  "timeout_turnstile": 30,
+  "paises": {
+    "China": 0.35,
+    "Hong Kong": 0.1,
+    "Taiwan": 0.08,
+    "Singapore": 0.08,
+    "United States": 0.1,
+    "Brazil": 0.05,
+    "India": 0.05,
+    "United Kingdom": 0.05,
+    "Canada": 0.03,
+    "Australia": 0.03,
+    "Japan": 0.03,
+    "Mexico": 0.02
+  },
+  "modo": "advanced"
+}
