@@ -26,8 +26,11 @@ async def validar_site():
 
         try:
             print("📄 Carregando página...")
-            await page.goto(url, wait_until='domcontentloaded', timeout=30000)
-            print("✓ Página carregada\n")
+            await page.goto(url, wait_until='networkidle', timeout=30000)
+            print("✓ Página carregada")
+
+            await page.wait_for_timeout(3000)
+            print("✓ Aguardando JavaScript renderizar...\n")
 
             print("🔎 Procurando radio buttons...")
             radios = await page.query_selector_all('input[type="radio"]')
