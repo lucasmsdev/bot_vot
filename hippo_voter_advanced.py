@@ -6,6 +6,8 @@ from collections import defaultdict
 from playwright.async_api import async_playwright, expect
 import logging
 import glob
+import json
+from nomes import gerar_nome_real_por_pais
 
 logging.basicConfig(level=logging.WARNING)
 
@@ -35,8 +37,20 @@ class HippoVoterAdvanced:
         self.lock = asyncio.Lock()
         self.start_time = None
 
-    def gerar_email_fake(self):
-        username = ''.join(random.choices(string.ascii_lowercase + string.digits, k=random.randint(8, 15)))
+    def gerar_email_fake(self, pais=None):
+        try:
+            with open('config.json') as f:
+                config = json.load(f)
+            usar_nomes = config.get('usar_nomes_reais', True)
+        except:
+            usar_nomes = True
+
+        if usar_nomes and pais:
+            nome_real = gerar_nome_real_por_pais(pais)
+            username = nome_real.lower().replace(' ', '.').replace('á', 'a').replace('é', 'e').replace('í', 'i').replace('ó', 'o').replace('ú', 'u')
+        else:
+            username = ''.join(random.choices(string.ascii_lowercase + string.digits, k=random.randint(8, 15)))
+
         domains = ['gmail.com', 'outlook.com', 'yahoo.com', 'mail.com', 'protonmail.com', '163.com', 'qq.com', 'foxmail.com']
         return f"{username}@{random.choice(domains)}"
 
@@ -80,7 +94,7 @@ class HippoVoterAdvanced:
     async def votar(self, finalista, tentativa_atual=1, max_tentativas=3):
         async with self.semaphore:
             pais = self.escolher_pais()
-            email = self.gerar_email_fake()
+            email = self.gerar_email_fake(pais)
 
             browser = None
             try:
